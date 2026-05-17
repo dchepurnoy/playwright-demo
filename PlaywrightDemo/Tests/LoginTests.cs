@@ -9,7 +9,7 @@ namespace PlaywrightDemo.Tests
     [TestFixture]
     public class LoginTests : PageTest
     {
-        private LoginPage _loginPage = null;
+        private LoginPage _loginPage = null!;
 
 
         [SetUp]
@@ -19,24 +19,24 @@ namespace PlaywrightDemo.Tests
             await _loginPage.GoToAsync();
         }
 
-        [Test]
-        public async Task SuccessfulLogin()
+        [TestCase("standard_user", "secret_sauce", "", true, TestName = "SuccessfulLogin_OpenApp")]
+        [TestCase("standard_user", "invalid_password", "Username and password do not match any user", false, TestName = "InvalidPassword_ShowsError")]
+        [TestCase("locked_out_user", "secret_sauce", "Sorry, this user has been locked out.", false, TestName = "LockedOutUser_ShowsError")]
+        [TestCase("", "secret_sauce", "Username is required", false, TestName = "EmptyUsername_ShowsError")]
+        [TestCase("standard_user", "", "Password is required", false, TestName = "EmptyPassword_ShowsError")]
+        public async Task LoginTest(string username, string password, string expectedError, bool shouldSucceed)
         {
-            var username = "tomsmith";
-            var password = "SuperSecretPassword!";
             await _loginPage.LoginAsync(username, password);
-            await Expect(Page).ToHaveURLAsync(new Regex(".*secure.*"));
-        }
 
-        [Test]
-        public async Task InvalidPassword_ShowsError()
-        {
-            var username = "tomsmith";
-            var password = "wrongPassword";
-            await _loginPage.LoginAsync(username, password);
-            var error = await _loginPage.GetErrorMessageAsync();
-            Assert.That(error, Does.Contain("Your password is invalid!"));
-            
+            if (shouldSucceed)
+            {
+                await Expect(Page).ToHaveURLAsync(new Regex(".*inventory.*"));
+            }
+            else
+            {
+                var error = await _loginPage.GetErrorMessageAsync();
+                Assert.That(error, Does.Contain(expectedError));
+            }
         }
     }
 }
